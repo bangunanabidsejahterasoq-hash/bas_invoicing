@@ -71,28 +71,41 @@ alter table public.company_settings enable row level security;
 
 drop policy if exists "admin full access invoices" on public.invoices;
 create policy "admin full access invoices" on public.invoices for all to authenticated
-using ((select auth.jwt()->'app_metadata'->>'role') = 'admin')
-with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
+using (((select auth.jwt())->'app_metadata'->>'role') = 'admin')
+with check (((select auth.jwt())->'app_metadata'->>'role') = 'admin');
 drop policy if exists "admin full access invoice items" on public.invoice_items;
 create policy "admin full access invoice items" on public.invoice_items for all to authenticated
-using ((select auth.jwt()->'app_metadata'->>'role') = 'admin')
-with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
+using (((select auth.jwt())->'app_metadata'->>'role') = 'admin')
+with check (((select auth.jwt())->'app_metadata'->>'role') = 'admin');
 drop policy if exists "admin full access company settings" on public.company_settings;
 create policy "admin full access company settings" on public.company_settings for all to authenticated
-using ((select auth.jwt()->'app_metadata'->>'role') = 'admin')
-with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
+using (((select auth.jwt())->'app_metadata'->>'role') = 'admin')
+with check (((select auth.jwt())->'app_metadata'->>'role') = 'admin');
 
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.invoices, public.invoice_items, public.company_settings to authenticated;
 
-create or replace function public.verify_invoice(p_verification_id text)
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.verify_invoice_impl(p_verification_id text)
 returns table(invoice_number text, verification_id text, invoice_date date, customer_name text,
  job_no text, subtotal numeric, discount numeric, deposit numeric, grand_total numeric, status text)
-language sql stable security definer set search_path = '' as $$
+language sql stable security definer set search_path = '' as $
   select i.invoice_number, i.verification_id, i.invoice_date, i.customer_name,
     i.job_no, i.subtotal, i.discount, i.deposit, i.grand_total, i.status
   from public.invoices i where i.verification_id = p_verification_id and i.status <> 'void' limit 1;
-$$;
+$;
+revoke all on function private.verify_invoice_impl(text) from public;
+grant execute on function private.verify_invoice_impl(text) to anon, authenticated;
+
+create or replace function public.verify_invoice(p_verification_id text)
+returns table(invoice_number text, verification_id text, invoice_date date, customer_name text,
+ job_no text, subtotal numeric, discount numeric, deposit numeric, grand_total numeric, status text)
+language sql stable security invoker set search_path = '' as $
+  select * from private.verify_invoice_impl(p_verification_id);
+$;
 revoke all on function public.verify_invoice(text) from public;
 grant execute on function public.verify_invoice(text) to anon, authenticated;
 
@@ -144,9 +157,9 @@ drop policy if exists "public read company assets" on storage.objects;
 create policy "public read company assets" on storage.objects for select to anon,authenticated using(bucket_id='company-assets');
 drop policy if exists "admin manage company assets" on storage.objects;
 create policy "admin manage company assets" on storage.objects for all to authenticated
-using(bucket_id='company-assets' and (select auth.jwt()->'app_metadata'->>'role')='admin')
-with check(bucket_id='company-assets' and (select auth.jwt()->'app_metadata'->>'role')='admin');
+using(bucket_id='company-assets' and ((select auth.jwt())->'app_metadata'->>'role')='admin')
+with check(bucket_id='company-assets' and ((select auth.jwt())->'app_metadata'->>'role')='admin');
 drop policy if exists "admin manage invoice pdfs" on storage.objects;
 create policy "admin manage invoice pdfs" on storage.objects for all to authenticated
-using(bucket_id='invoice-pdfs' and (select auth.jwt()->'app_metadata'->>'role')='admin')
-with check(bucket_id='invoice-pdfs' and (select auth.jwt()->'app_metadata'->>'role')='admin');
+using(bucket_id='invoice-pdfs' and ((select auth.jwt())->'app_metadata'->>'role')='admin')
+with check(bucket_id='invoice-pdfs' and ((select auth.jwt())->'app_metadata'->>'role')='admin');
