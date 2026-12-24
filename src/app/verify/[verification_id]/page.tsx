@@ -5,7 +5,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ verific
   const { verification_id } = await params;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("verify_invoice", { p_verification_id: verification_id }).maybeSingle();
-  const invoice = !error ? data : null;
+  const invoice: any = !error ? data : null;
 
   if (!invoice) return (
     <main className="verifybox">
