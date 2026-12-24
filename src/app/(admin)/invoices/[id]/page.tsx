@@ -113,10 +113,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
             <div className="bas-summary-row bas-grand-total"><strong>Grand Total</strong><b>Rp</b><strong>{rupiah(grandTotal).replace(/^Rp\s?/, "")}</strong></div>
             <div className="bas-qr-wrap"><img className="bas-qr" src={`https://quickchart.io/qr?size=300&text=${encodeURIComponent(verificationUrl)}`} alt="QR Code Verifikasi Invoice" /></div>
           </div>
-          <div className="bas-signatures">
-            <div><div className="bas-sign-label">Dibuat Oleh:</div><div className="bas-sign-name">{settings?.created_by || "Rizal"}</div></div>
-            <div><div className="bas-sign-label">Diperiksa Oleh:</div><div className="bas-sign-name">{settings?.checked_by || "Ace"}</div></div>
-          </div>
+          <InvoiceSignatures createdBy={settings?.created_by} checkedBy={settings?.checked_by} />
         </section>
 
         <footer className="bas-verification">
