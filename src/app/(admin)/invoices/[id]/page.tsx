@@ -14,7 +14,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
   ]);
   if (error || !inv) notFound();
   const items = [...(inv.invoice_items || [])].sort((a, b) => a.sort_order - b.sort_order);
-  const bank = BANKS[inv.bank_code];
+  const bank = inv.bank_code === "NONE" ? null : (settings?.bank_accounts?.[inv.bank_code] || BANKS[inv.bank_code]);
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const verificationUrl = `${baseUrl}/verify/${encodeURIComponent(inv.verification_id)}`;
 
@@ -54,7 +54,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
         <div><span>Diskon</span><b>{rupiah(Number(inv.discount))}</b></div>
         <div className="border-t-2 border-black mt-2 pt-3 text-base"><b>GRAND TOTAL</b><b>{rupiah(Number(inv.grand_total))}</b></div>
       </div>
-      {bank && <div className="mt-8 text-sm"><b>Pembayaran:</b><br />{bank.bank} · {bank.account}<br />A/N {bank.owner}</div>}
+      {bank && <div className="mt-8 text-sm"><b>Pembayaran:</b><br />{bank.bank || "BANK BRI"} · {bank.account}<br />A/N {bank.owner || settings?.company_name || "PT. BANGUNAN ABID SEJAHTERA"}</div>}
       <div className="signature">
         <div className="text-center"><div className="text-xs mb-16">Hormat kami,</div><b>{settings?.signatory_name || "Rizal"}</b><div className="text-xs">{settings?.company_name || "PT. BANGUNAN ABID SEJAHTERA"}</div></div>
         <div className="text-center"><div className="text-xs mb-2">Verifikasi dokumen</div><div className="border border-slate-300 p-3 text-xs max-w-52 break-all">{inv.verification_id}</div><div className="text-xs mt-2">Dokumen resmi Perusahaan</div><div className="mt-2"><img alt="QR Verifikasi" width="100" height="100" src={`https://quickchart.io/qr?size=200&text=${encodeURIComponent(verificationUrl)}`} /></div></div>
