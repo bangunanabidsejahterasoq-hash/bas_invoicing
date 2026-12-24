@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { BANKS,romanMonth,rupiah } from "@/lib/types";
 type Item={item_date:string;item_name:string;quantity:string;unit:string;unit_price:string};
-const blank=():Item=>({item_date:new Date().toISOString().slice(0,10),item_name:"",quantity:"1",unit:"pcs",unit_price:"0"});
+const localToday=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10);};
+const blank=():Item=>({item_date:localToday(),item_name:"",quantity:"1",unit:"pcs",unit_price:"0"});
 export default function InvoiceForm(){
- const [date,setDate]=useState(new Date().toISOString().slice(0,10));const [seq,setSeq]=useState("");const [customer,setCustomer]=useState("");const [job,setJob]=useState("");const [po,setPo]=useState("");const [discount,setDiscount]=useState("0");const [deposit,setDeposit]=useState("0");const [bank,setBank]=useState("BASF");const [items,setItems]=useState<Item[]>([blank()]);const [busy,setBusy]=useState(false);const [err,setErr]=useState("");const router=useRouter();
+ const [date,setDate]=useState(localToday());const [seq,setSeq]=useState("");const [customer,setCustomer]=useState("");const [job,setJob]=useState("");const [po,setPo]=useState("");const [discount,setDiscount]=useState("0");const [deposit,setDeposit]=useState("0");const [bank,setBank]=useState("BASF");const [items,setItems]=useState<Item[]>([blank()]);const [busy,setBusy]=useState(false);const [err,setErr]=useState("");const router=useRouter();
  const subtotal=useMemo(()=>items.reduce((s,x)=>s+(Number(x.quantity)||0)*(Number(x.unit_price)||0),0),[items]);const grand=Math.max(0,subtotal-(Number(discount)||0));const remain=(Number(deposit)||0)-subtotal;
  function update(i:number,k:keyof Item,v:string){setItems(old=>old.map((x,n)=>n===i?{...x,[k]:v}:x));}
  async function save(e:React.FormEvent){e.preventDefault();setBusy(true);setErr("");const sb=createClient();const {data:{user}}=await sb.auth.getUser();if(!user){setErr("Sesi login berakhir.");setBusy(false);return;}
