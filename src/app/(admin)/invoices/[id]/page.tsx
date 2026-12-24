@@ -5,6 +5,7 @@ import { BANKS, rupiah } from "@/lib/types";
 import InvoiceDownload from "@/components/invoice-download";
 import InvoiceDeleteButton from "@/components/invoice-delete-button";
 import InvoiceSignatures from "@/components/invoice-signatures";
+import InvoiceViewport from "@/components/invoice-viewport";
 
 export default async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -39,7 +40,7 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
       </div>
     </div>
 
-    <div className="invoice-viewport">
+    <InvoiceViewport>
       <article id="invoice-document" className="invoice-paper">
         <header className="bas-letterhead">
           {settings?.logo_url ? <img className="bas-logo" src={settings.logo_url} alt="Logo BAS" /> : <div className="bas-logo bas-logo-placeholder">BAS</div>}
@@ -122,6 +123,6 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
           <div className="bas-document-footer">Dokumen resmi perusahaan</div>
         </footer>
       </article>
-    </div>
+    </InvoiceViewport>
   </>;
 }
