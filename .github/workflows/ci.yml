@@ -13,7 +13,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm audit fix
       - name: Dependency audit summary
         run: |
           npm audit --json > npm-audit.json || true
