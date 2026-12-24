@@ -15,7 +15,12 @@ export default function InvoiceDownload({ invoice }: { invoice: any; items: any[
         scale: 2,
         backgroundColor: "#ffffff",
         useCORS: true,
-        windowWidth: element.scrollWidth
+        windowWidth: element.scrollWidth,
+        onclone: (clonedDocument) => {
+          clonedDocument.querySelectorAll<HTMLElement>(".no-print").forEach((node) => {
+            node.style.display = "none";
+          });
+        }
       });
       const image = canvas.toDataURL("image/jpeg", 0.96);
       const pdf = new jsPDF("p", "mm", "a4");
