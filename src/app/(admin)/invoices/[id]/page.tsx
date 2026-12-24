@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { BANKS, rupiah } from "@/lib/types";
 import InvoiceDownload from "@/components/invoice-download";
 import InvoiceDeleteButton from "@/components/invoice-delete-button";
+import InvoiceSignatures from "@/components/invoice-signatures";
 
 export default async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
