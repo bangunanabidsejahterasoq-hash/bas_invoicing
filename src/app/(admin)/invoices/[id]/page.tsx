@@ -13,10 +13,19 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
     supabase.from("company_settings").select("*").eq("id", 1).maybeSingle()
   ]);
   if (error || !inv) notFound();
+
   const items = [...(inv.invoice_items || [])].sort((a, b) => a.sort_order - b.sort_order);
   const bank = inv.bank_code === "NONE" ? null : (settings?.bank_accounts?.[inv.bank_code] || BANKS[inv.bank_code]);
+  const bankAccount = bank?.account || "";
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const verificationUrl = `${baseUrl}/verify/${encodeURIComponent(inv.verification_id)}`;
+  const subtotal = Number(inv.subtotal || 0);
+  const deposit = Number(inv.deposit || 0);
+  const discount = Number(inv.discount || 0);
+  const grandTotal = Number(inv.grand_total ?? Math.max(0, subtotal - discount));
+  const remainingDeposit = deposit - subtotal;
+  const companyName = settings?.company_name || "PT. BANGUNAN ABID SEJAHTERA";
+  const address = settings?.address || "Jl. Tiga Puluh Waisai, Waigeo Selatan, Raja Ampat\nJl. Jend. Ahmad Yani No. 21 D (Ochang Autosport)";
 
   return <>
     <div className="topbar no-print">
@@ -28,37 +37,93 @@ export default async function InvoiceDetail({ params }: { params: Promise<{ id: 
         <InvoiceDownload invoice={inv} items={items} />
       </div>
     </div>
-    <article id="invoice-document" className="invoice-paper">
-      <header className="invoice-head">
-        {settings?.logo_url ? <img className="invoice-logo" src={settings.logo_url} alt="Logo BAS" /> : <div className="invoice-logo flex items-center justify-center text-center text-xs font-bold text-slate-500">LOGO BAS</div>}
-        <div>
-          <div className="invoice-company">{settings?.company_name || "PT. BANGUNAN ABID SEJAHTERA"}</div>
-          <div className="text-xs leading-5 mt-2 whitespace-pre-line">{settings?.address || "Jl. Tiga Puluh Waisai, Waigeo Selatan, Raja Ampat\nJl. Jend. Ahmad Yani No. 21 D (Ochang Autosport)"}<br />Telp. {settings?.phone || "0812.4897.5637"} · {settings?.email || "birunisq@gmail.com"}</div>
-        </div>
-      </header>
-      <div className="invoice-meta">
-        <div><span>Tanggal</span><span>:</span><b>{inv.invoice_date}</b></div>
-        <div><span>No. Invoice</span><span>:</span><b>{inv.invoice_number}</b></div>
-        {inv.job_no && <div><span>Job No.</span><span>:</span><b>{inv.job_no}</b></div>}
-        {inv.po_date && <div><span>Tanggal PO</span><span>:</span><b>{inv.po_date}</b></div>}
-      </div>
-      <div className="mb-5"><b>Kepada Yth.</b><div className="font-bold text-lg">{inv.customer_name}</div></div>
-      <p className="mb-3">Dengan hormat, berikut rincian barang/tagihan:</p>
-      <table className="items">
-        <thead><tr><th>No</th><th>Tanggal</th><th>Nama Barang</th><th>Qty</th><th>Harga Satuan</th><th>Jumlah</th></tr></thead>
-        <tbody>{items.map((x, i) => <tr key={x.id}><td className="text-center">{i + 1}</td><td>{x.item_date || inv.invoice_date}</td><td>{x.item_name}</td><td className="text-center">{x.quantity} {x.unit}</td><td className="text-right">{rupiah(Number(x.unit_price))}</td><td className="text-right">{rupiah(Number(x.line_total))}</td></tr>)}</tbody>
-      </table>
-      <div className="totals">
-        <div><span>Subtotal</span><b>{rupiah(Number(inv.subtotal))}</b></div>
-        {Number(inv.deposit) > 0 && <><div><span>Deposit</span><b>{rupiah(Number(inv.deposit))}</b></div><div><span>Sisa Deposit</span><b>{rupiah(Number(inv.deposit) - Number(inv.subtotal))}</b></div></>}
-        <div><span>Diskon</span><b>{rupiah(Number(inv.discount))}</b></div>
-        <div className="border-t-2 border-black mt-2 pt-3 text-base"><b>GRAND TOTAL</b><b>{rupiah(Number(inv.grand_total))}</b></div>
-      </div>
-      {bank && <div className="mt-8 text-sm"><b>Pembayaran:</b><br />{bank.bank || "BANK BRI"} · {bank.account}<br />A/N {bank.owner || settings?.company_name || "PT. BANGUNAN ABID SEJAHTERA"}</div>}
-      <div className="signature">
-        <div className="text-center"><div className="text-xs mb-16">Hormat kami,</div><b>{settings?.signatory_name || "Rizal"}</b><div className="text-xs">{settings?.company_name || "PT. BANGUNAN ABID SEJAHTERA"}</div></div>
-        <div className="text-center"><div className="text-xs mb-2">Verifikasi dokumen</div><div className="border border-slate-300 p-3 text-xs max-w-52 break-all">{inv.verification_id}</div><div className="text-xs mt-2">Dokumen resmi Perusahaan</div><div className="mt-2"><img alt="QR Verifikasi" width="100" height="100" src={`https://quickchart.io/qr?size=200&text=${encodeURIComponent(verificationUrl)}`} /></div></div>
-      </div>
-    </article>
+
+    <div className="invoice-viewport">
+      <article id="invoice-document" className="invoice-paper">
+        <header className="bas-letterhead">
+          {settings?.logo_url ? <img className="bas-logo" src={settings.logo_url} alt="Logo BAS" /> : <div className="bas-logo bas-logo-placeholder">BAS</div>}
+          <div className="bas-company">
+            <div className="bas-company-name">{companyName}</div>
+            <div className="bas-company-address">
+              {address.split("\n").map((line: string, i: number) => <div key={i}>{line}</div>)}
+              <div>Telp. {settings?.phone || "0812.4897.5637"}</div>
+              <div>Email: <a href={`mailto:${settings?.email || "birunisq@gmail.com"}`}>{settings?.email || "birunisq@gmail.com"}</a></div>
+            </div>
+          </div>
+        </header>
+
+        <section className="bas-invoice-meta">
+          <div><span>Tanggal</span><b>:</b><strong>{inv.invoice_date}</strong></div>
+          <div><span>No. Invoice</span><b>:</b><strong>{inv.invoice_number}</strong></div>
+        </section>
+
+        <section className="bas-recipient">
+          <div className="bas-recipient-label">Kepada Yth.</div>
+          <div className="bas-customer-name">{inv.customer_name}</div>
+        </section>
+
+        <h1 className="bas-invoice-title">INVOICE</h1>
+        <div className="bas-valid-status">DOKUMEN VALID</div>
+        <div className="bas-valid-description">Dokumen terdaftar dalam database perusahaan.</div>
+
+        <section className="bas-intro">
+          Berikut adalah tagihan barang yang akan diantarkan ke:<br />
+          <strong>{inv.customer_name}</strong>
+        </section>
+
+        <section className="bas-based">
+          <div className="bas-based-title">Berdasarkan:</div>
+          <div><span>Job No.</span><b>:</b><strong>{inv.job_no || "-"}</strong></div>
+          <div><span>Tanggal PO</span><b>:</b><strong>{inv.po_date || "-"}</strong></div>
+        </section>
+
+        <table className="bas-items">
+          <thead><tr><th>NO</th><th>Hari/Tgl</th><th>JENIS BARANG</th><th>JUMLAH BARANG</th><th>HARGA SATUAN</th><th>JUMLAH</th></tr></thead>
+          <tbody>
+            {items.map((item, i) => <tr key={item.id || i}>
+              <td className="bas-center">{i + 1}</td>
+              <td className="bas-center">{item.item_date || inv.invoice_date}</td>
+              <td>{item.item_name}</td>
+              <td className="bas-center">{item.quantity} {item.unit}</td>
+              <td className="bas-money">{rupiah(Number(item.unit_price))}</td>
+              <td className="bas-money">{rupiah(Number(item.line_total))}</td>
+            </tr>)}
+            {!items.length && <tr><td colSpan={6} className="bas-center">Tidak ada barang.</td></tr>}
+          </tbody>
+        </table>
+
+        <section className="bas-financial">
+          <div className="bas-bank">
+            {bank && bankAccount && <>
+              <div className="bas-bank-title">Pembayaran dapat ditransfer melalui rekening:</div>
+              <strong>{bank.bank || "BANK BRI"}</strong>
+              <strong>{bankAccount}</strong>
+              <strong>a/n {bank.owner || companyName}</strong>
+            </>}
+          </div>
+          <div className="bas-summary">
+            <div className="bas-summary-row bas-total"><span>Total</span><b>Rp</b><strong>{rupiah(subtotal).replace(/^Rp\s?/, "")}</strong></div>
+            <div className="bas-summary-row"><span>Sub Total</span><b>Rp</b><span>{rupiah(subtotal).replace(/^Rp\s?/, "")}</span></div>
+            {deposit > 0 && <>
+              <div className="bas-summary-row"><span>Deposit</span><b>Rp</b><span>{rupiah(deposit).replace(/^Rp\s?/, "")}</span></div>
+              <div className="bas-summary-row"><span>Sisa Deposit</span><b>Rp</b><strong>{rupiah(remainingDeposit).replace(/^Rp\s?/, "")}</strong></div>
+            </>}
+            <div className="bas-summary-row"><span>Disc</span><b></b><span>{discount > 0 ? rupiah(discount) : "-"}</span></div>
+            <div className="bas-summary-row bas-grand-total"><strong>Grand Total</strong><b>Rp</b><strong>{rupiah(grandTotal).replace(/^Rp\s?/, "")}</strong></div>
+            <div className="bas-qr-wrap"><img className="bas-qr" src={`https://quickchart.io/qr?size=300&text=${encodeURIComponent(verificationUrl)}`} alt="QR Code Verifikasi Invoice" /></div>
+          </div>
+          <div className="bas-signatures">
+            <div><div className="bas-sign-label">Dibuat Oleh:</div><div className="bas-sign-name">{settings?.created_by || "Rizal"}</div></div>
+            <div><div className="bas-sign-label">Diperiksa Oleh:</div><div className="bas-sign-name">{settings?.checked_by || "Ace"}</div></div>
+          </div>
+        </section>
+
+        <footer className="bas-verification">
+          <div className="bas-verification-title">VERIFICATION ID</div>
+          <div className="bas-verification-id">{inv.verification_id}</div>
+          <div className="bas-document-footer">Dokumen resmi perusahaan</div>
+        </footer>
+      </article>
+    </div>
   </>;
 }
