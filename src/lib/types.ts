@@ -8,10 +8,10 @@ export type Invoice = {
   discount: number; deposit: number; bank_code: string; subtotal: number; grand_total: number;
   status: string; created_at?: string; invoice_items?: InvoiceItem[];
 };
-export const BANKS: Record<string, { account: string; label: string }> = {
-  BASF: { account: "031.00100.2652.301", label: "BRI — BASF" },
-  BASA: { account: "031.00100.2597.307", label: "BRI — BASA" },
-  BASC: { account: "031.00100.2650.309", label: "BRI — BASC" }
+export const BANKS: Record<string, { bank: string; account: string; owner: string }> = {
+  BASF: { bank: "BANK BRI", account: "031.00100.2652.301", owner: "PT. BANGUNAN ABID SEJAHTERA" },
+  BASA: { bank: "BANK BRI", account: "031.00100.2597.307", owner: "PT. BANGUNAN ABID SEJAHTERA" },
+  BASC: { bank: "BANK BRI", account: "031.00100.2650.309", owner: "PT. BANGUNAN ABID SEJAHTERA" }
 };
 export const rupiah = (n: number) => new Intl.NumberFormat("id-ID", {
   style: "currency", currency: "IDR", maximumFractionDigits: 0
