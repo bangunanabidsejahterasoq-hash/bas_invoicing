@@ -1,0 +1,1 @@
+export default function Unauthorized(){return <main className="verifybox"><h1 className="text-2xl font-bold">Akses ditolak</h1><p className="muted mt-2">Akun tidak memiliki hak admin Invoice BAS.</p><a className="btn mt-5" href="/login">Kembali</a></main>}

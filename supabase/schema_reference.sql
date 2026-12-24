@@ -1,0 +1,8 @@
+-- REFERENSI STRUKTUR. BUKAN MIGRASI UNTUK DIJALANKAN LANGSUNG.
+-- Disusun dari file migrasi data BAS yang sudah tersimpan.
+-- Periksa schema existing sebelum menambah kolom atau policy.
+-- invoices: id, sequence_no, invoice_number, verification_id, invoice_date,
+-- customer_name, job_no, po_date, discount, deposit, bank_code,
+-- subtotal, grand_total, status, legacy_source, created_at, updated_at.
+-- invoice_items: id, invoice_id, item_date, item_name, quantity, unit,
+-- unit_price, line_total, sort_order, legacy_sheet_row.
